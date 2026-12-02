@@ -4,8 +4,7 @@ import {
   FETCH_BOOKS_FAILURE,
 } from './Actions';
 
-// O reducer recebe o estado atual e uma ação, e devolve o NOVO estado.
-// Nunca altera o estado antigo: cria uma cópia com ...state e muda só o necessário.
+// Devolve o novo estado
 const reducer = (state, action) => {
   switch (action.type) {
     case FETCH_BOOKS_STARTED:

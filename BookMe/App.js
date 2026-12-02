@@ -9,11 +9,10 @@ import LoansScreen from './src/screens/LoansScreen';
 import FavoritesScreen from './src/screens/FavoritesScreen';
 import DailyBookScreen from './src/screens/DailyBookScreen';
 
-// Navegação em pilha: cada ecrã aberto fica por cima do anterior,
-// e o botão "voltar" regressa ao ecrã de baixo.
+// Navegação em pilha
 const Stack = createNativeStackNavigator();
 
-// O AppProvider (Flux) envolve tudo, para todos os ecrãs terem acesso ao estado global.
+// Estado global + navegação
 const App = () => {
   return (
     <AppProvider>

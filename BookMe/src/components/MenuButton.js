@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 
-// Botão do menu principal. Recebe o texto (title) e a função a executar (onPress).
+// Botão do menu
 const MenuButton = (props) => {
   const { title, onPress } = props;
 

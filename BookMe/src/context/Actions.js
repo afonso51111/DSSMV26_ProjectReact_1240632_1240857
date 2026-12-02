@@ -1,19 +1,18 @@
-// Ações do Flux: objetos { type, payload } que descrevem o que aconteceu.
-// Os componentes criam ações com estas funções e enviam-nas com dispatch().
+import { searchBooks } from '../services/GoogleBooksService';
 
-// ---------- Catálogo (livros da Google Books) ----------
+// Catálogo
 export const FETCH_BOOKS_STARTED = 'FETCH_BOOKS_STARTED';
 export const FETCH_BOOKS_SUCCESS = 'FETCH_BOOKS_SUCCESS';
 export const FETCH_BOOKS_FAILURE = 'FETCH_BOOKS_FAILURE';
 
-// O pedido à API começou (o ecrã pode mostrar "a carregar")
+// Pedido começou
 export const fetchBooksStarted = () => {
   return {
     type: FETCH_BOOKS_STARTED,
   };
 };
 
-// O pedido terminou com sucesso: a lista de livros vai no payload
+// Pedido com sucesso
 export const fetchBooksSuccess = (books) => {
   return {
     type: FETCH_BOOKS_SUCCESS,
@@ -23,7 +22,7 @@ export const fetchBooksSuccess = (books) => {
   };
 };
 
-// O pedido falhou: a mensagem de erro vai no payload
+// Pedido falhou
 export const fetchBooksFailure = (error) => {
   return {
     type: FETCH_BOOKS_FAILURE,
@@ -31,4 +30,15 @@ export const fetchBooksFailure = (error) => {
       error: error,
     },
   };
+};
+
+// Pesquisar livros
+export const fetchBooks = async (dispatch, query) => {
+  dispatch(fetchBooksStarted());
+  try {
+    const books = await searchBooks(query);
+    dispatch(fetchBooksSuccess(books));
+  } catch (error) {
+    dispatch(fetchBooksFailure(error.message));
+  }
 };

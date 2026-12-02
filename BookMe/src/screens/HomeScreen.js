@@ -2,8 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MenuButton from '../components/MenuButton';
 
-// Ecrã principal. O "navigation" é dado pelo React Navigation a todos os ecrãs:
-// navigation.navigate('Nome') abre o ecrã com esse nome (definido no App.js).
+// Ecrã principal
 const HomeScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>

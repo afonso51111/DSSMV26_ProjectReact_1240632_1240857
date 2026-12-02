@@ -2,16 +2,14 @@ import React, { useReducer } from 'react';
 import { Provider } from './AppContext';
 import reducer from './Reducer';
 
-// Estado inicial da aplicação.
-// Cada parte (books, loans, favorites) guarda: se está a carregar, o erro e os dados.
+// Estado inicial
 const initialState = {
   books: { loading: false, error: null, data: [] },
   loans: { loading: false, error: null, data: [] },
   favorites: { loading: false, error: null, data: [] },
 };
 
-// O AppProvider envolve a aplicação toda (no App.js).
-// O useReducer guarda o estado e dá-nos a função dispatch, que envia as ações para o reducer.
+// Fornece estado e dispatch
 const AppProvider = (props) => {
   const [state, dispatch] = useReducer(reducer, initialState);
 

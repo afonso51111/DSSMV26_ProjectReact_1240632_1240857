@@ -14,8 +14,7 @@ class MainActivity : ReactActivity() {
    */
   override fun getMainComponentName(): String = "BookMe"
 
-  // Necessário para o react-native-screens (React Navigation):
-  // evita que a app rebente quando o Android recria a Activity.
+  // Necessário para o react-native-screens
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
   }

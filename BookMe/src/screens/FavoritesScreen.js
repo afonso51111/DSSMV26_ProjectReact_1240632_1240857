@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
-// Ecrã ainda por fazer: vai ser implementado numa das próximas fases.
+// Em construção
 const FavoritesScreen = () => {
   return (
     <View style={styles.container}>
