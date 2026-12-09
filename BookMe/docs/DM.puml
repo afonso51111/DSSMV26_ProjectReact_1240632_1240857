@@ -1,0 +1,50 @@
+@startuml
+left to right direction
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+title Modelo de Domínio - BookMe
+
+class Utilizador {
+  uid
+  nome
+  email
+}
+
+class Livro {
+  id
+  titulo
+  autores
+  isbn
+  descricao
+  numeroPaginas
+  capaUrl
+  /exemplaresTotais
+  /exemplaresDisponiveis
+}
+
+class Emprestimo {
+  dataRequisicao
+  dataLimite
+  dataDevolucao
+  estado
+}
+
+enum EstadoEmprestimo {
+  ATIVO
+  DEVOLVIDO
+}
+
+class Favorito {
+}
+
+Utilizador "1" -- "0..*" Emprestimo : realiza >
+Livro "1" -- "0..*" Emprestimo : é emprestado em >
+Utilizador "1" -- "0..*" Favorito : marca >
+Livro "1" -- "0..*" Favorito : é marcado em >
+Emprestimo --> "1" EstadoEmprestimo : tem >
+
+
+
+
+@enduml

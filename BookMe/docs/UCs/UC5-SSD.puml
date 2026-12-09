@@ -1,0 +1,15 @@
+@startuml
+title UC5 - Devolver livro (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: selecionarEmprestimo(emprestimo)
+activate S
+S --> U: opções (Devolver, Renovar, Cancelar)
+deactivate S
+U -> S: devolver()
+activate S
+S --> U: "Livro devolvido." + lista de ativos atualizada
+deactivate S
+@enduml

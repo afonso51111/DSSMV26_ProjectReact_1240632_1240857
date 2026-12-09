@@ -1,0 +1,39 @@
+@startuml
+title UC3 - Pesquisar livros (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":CatalogScreen" as S
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "GoogleBooksService" as G
+participant "Google Books API" as GB <<externo>>
+
+U -> S: escreve o texto
+S -> S: setQuery(texto) (estado local do ecrã)
+U -> S: toca em "Procurar" ou na tecla de pesquisa
+activate S
+S -> S: onSearch()
+alt texto vazio
+  S -> A: fetchBooks(dispatch, "subject:fiction")
+else texto preenchido
+  S -> A: fetchBooks(dispatch, texto)
+end
+activate A
+A -> R: dispatch(FETCH_BOOKS_STARTED)
+A -> G: searchBooks(texto)
+G -> GB: fetch GET /volumes?q=<texto>&maxResults=20
+GB --> G: 200 OK (JSON)
+G --> A: livros (lista vazia se não houver "items")
+A -> R: dispatch(FETCH_BOOKS_SUCCESS, livros)
+deactivate A
+R -> ST: books.data = livros
+ST --> S: novo estado
+alt lista vazia
+  S --> U: "Nenhum resultado encontrado."
+else com resultados
+  S --> U: lista de resultados
+end
+deactivate S
+@enduml

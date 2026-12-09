@@ -1,0 +1,21 @@
+@startuml
+title Arquitetura Flux - BookMe
+skinparam componentStyle rectangle
+left to right direction
+
+rectangle "View\n(screens/*.js)" as V
+rectangle "Actions\n(context/Actions.js)" as A
+rectangle "Dispatcher\n(dispatch do useReducer)" as DI
+rectangle "Reducer\n(context/Reducer.js)" as R
+rectangle "Store\n(context/AppProvider.js:\nstate + dispatch no Context)" as S
+rectangle "Services\n(GoogleBooksService,\nRestDbService)" as SV
+cloud "APIs REST\n(Google Books, RestDB)" as API
+
+V --> A : 1. o utilizador faz algo\n(ex.: requestLoan(dispatch, book))
+A --> SV : 2. pedido à API
+SV --> API : fetch (HTTPS, JSON)
+A --> DI : 3. dispatch({ type, payload })
+DI --> R : 4. reducer(state, action)
+R --> S : 5. novo estado\n(objeto novo, nunca alterado)
+S --> V : 6. useContext(AppContext):\no ecrã é redesenhado
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+title UC6 - Consultar empréstimos ativos (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: abrirOsMeusEmprestimos()
+activate S
+S --> U: listaDeEmprestimosAtivos (título, autor, data limite, "em atraso")
+deactivate S
+@enduml

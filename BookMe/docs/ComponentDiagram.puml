@@ -1,0 +1,24 @@
+@startuml
+title Diagrama de Componentes - BookMe
+skinparam componentStyle rectangle
+
+package "App React Native (JavaScript)" {
+    [screens\n(ecrãs)] as UI
+    [components\n(BookItem, LoanItem, MenuButton)] as CMP
+    [context\n(Flux: Actions, Reducer, Store)] as FLUX
+    [services\n(GoogleBooksService, RestDbService,\nLibraryRules)] as SRV
+    [React Navigation\n(native-stack)] as NAV
+}
+
+cloud "Serviços externos" {
+    [Google Books API\nhttps://www.googleapis.com/books/v1/] as GB
+    [RestDB\n(coleções loans e favorites)] as DB
+}
+
+UI --> CMP
+UI --> NAV
+UI --> FLUX : useContext / ações
+FLUX --> SRV
+SRV --> GB : HTTPS GET (fetch, JSON)
+SRV --> DB : HTTPS GET/POST/PATCH/DELETE\n(fetch, JSON, header x-apikey)
+@enduml

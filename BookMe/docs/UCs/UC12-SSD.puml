@@ -1,0 +1,15 @@
+@startuml
+title UC12 - Adicionar / remover favorito (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: alternarFavorito()
+activate S
+alt livro ainda não é favorito
+  S --> U: "Adicionado aos favoritos"
+else livro já é favorito
+  S --> U: "Removido dos favoritos"
+end
+deactivate S
+@enduml

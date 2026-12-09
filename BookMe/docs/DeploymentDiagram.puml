@@ -1,0 +1,22 @@
+@startuml
+title Diagrama de Implantação - BookMe
+
+node "Telemóvel Android" as Phone {
+    artifact "BookMe.apk" as APK
+    component "React Native\n(motor JavaScript Hermes)" as RN
+    artifact "bundle JavaScript\n(index.android.bundle)" as JS
+}
+
+node "Google Cloud" as Google {
+    component "Google Books API v1" as GB
+}
+
+node "restdb.io" as RestDB {
+    database "projectdroid-8180\n(loans, favorites)" as DB
+}
+
+APK -- RN
+RN -- JS
+JS -- GB : HTTPS / REST (JSON)
+JS -- DB : HTTPS / REST (JSON)
+@enduml

@@ -1,0 +1,121 @@
+@startuml
+title Diagrama de Módulos - BookMe (React Native)
+skinparam packageStyle folder
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+class App <<App.js>> {
+  NavigationContainer
+  Stack.Navigator
+}
+
+package "screens" {
+  class HomeScreen
+  class CatalogScreen {
+    - query (useState)
+    - onSearch()
+  }
+  class BookDetailsScreen {
+    - onRequest()
+    - confirmRequest()
+    - onToggleFavorite()
+  }
+  class LoansScreen {
+    - showHistory (useState)
+    - onLoanPress(loan)
+    - showResult(promise)
+  }
+  class FavoritesScreen {
+    - toBook(favorite)
+  }
+  class DailyBookScreen
+}
+
+package "components" {
+  class MenuButton
+  class BookItem
+  class LoanItem
+}
+
+package "context (Flux)" {
+  class AppContext <<React.createContext>>
+  class AppProvider <<Store>> {
+    - initialState
+    + useReducer(reducer, initialState)
+  }
+  class Reducer {
+    + reducer(state, action)
+  }
+  class Actions {
+    + fetchBooks(dispatch, query)
+    + fetchBookDetails(dispatch, book)
+    + fetchLoans(dispatch, status)
+    + requestLoan(dispatch, book)
+    + returnLoan(dispatch, loan)
+    + renewLoan(dispatch, loan)
+    + fetchFavorites(dispatch)
+    + toggleFavorite(dispatch, book, favorite)
+  }
+}
+
+package "services" {
+  class GoogleBooksService {
+    + searchBooks(query)
+    - toBook(item)
+  }
+  class RestDbService {
+    + getLoans(fields)
+    + createLoan(loan)
+    + updateLoan(id, changes)
+    + getFavorites(fields)
+    + addFavorite(favorite)
+    + deleteFavorite(id)
+  }
+  class LibraryRules {
+    + LOAN_DAYS = 14
+    + MAX_ACTIVE_LOANS = 3
+    + getTotalCopies(bookId)
+    + today()
+    + addDays(date, days)
+    + isBeforeToday(date)
+  }
+}
+
+class config <<config.js>> {
+  RESTDB_BASE_URL
+  RESTDB_API_KEY
+  CURRENT_USER_ID
+}
+
+App --> AppProvider
+App --> HomeScreen
+App --> CatalogScreen
+App --> BookDetailsScreen
+App --> LoansScreen
+App --> FavoritesScreen
+App --> DailyBookScreen
+
+HomeScreen --> MenuButton
+CatalogScreen --> BookItem
+FavoritesScreen --> BookItem
+LoansScreen --> LoanItem
+
+CatalogScreen ..> Actions
+BookDetailsScreen ..> Actions
+LoansScreen ..> Actions
+FavoritesScreen ..> Actions
+CatalogScreen ..> AppContext : useContext
+BookDetailsScreen ..> AppContext : useContext
+LoansScreen ..> AppContext : useContext
+FavoritesScreen ..> AppContext : useContext
+
+AppProvider --> AppContext : Provider
+AppProvider --> Reducer
+Reducer ..> Actions : tipos de ação
+Actions --> GoogleBooksService
+Actions --> RestDbService
+Actions --> LibraryRules
+RestDbService --> config
+Actions --> config
+@enduml

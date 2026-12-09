@@ -1,0 +1,39 @@
+@startuml
+title UC1 - Listar livros (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":CatalogScreen" as S
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "GoogleBooksService" as G
+participant "Google Books API" as GB <<externo>>
+
+U -> S: abre o Catálogo
+activate S
+S -> S: useEffect() (ao abrir o ecrã)
+S -> A: fetchBooks(dispatch, "subject:fiction")
+activate A
+A -> R: dispatch(FETCH_BOOKS_STARTED)
+R -> ST: books.loading = true
+ST --> S: novo estado: mostra ActivityIndicator
+A -> G: searchBooks(query)
+activate G
+G -> GB: fetch GET /volumes?q=subject:fiction&maxResults=20
+GB --> G: 200 OK (JSON)
+G -> G: json.items.map(toBook)
+G --> A: livros
+deactivate G
+alt pedido com sucesso
+  A -> R: dispatch(FETCH_BOOKS_SUCCESS, livros)
+  R -> ST: books.data = livros; loading = false
+else erro (código HTTP ou sem rede)
+  A -> R: dispatch(FETCH_BOOKS_FAILURE, mensagem)
+  R -> ST: books.error = mensagem
+end
+deactivate A
+ST --> S: novo estado: o ecrã é redesenhado
+S --> U: FlatList de BookItem (capa, título, autores)
+deactivate S
+@enduml

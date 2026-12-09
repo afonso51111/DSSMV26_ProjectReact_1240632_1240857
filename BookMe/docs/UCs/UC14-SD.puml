@@ -1,0 +1,41 @@
+@startuml
+title UC14 - Renovar empréstimo (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":LoansScreen" as S
+participant "Alert" as AL
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "LibraryRules" as LR
+participant "RestDbService" as RS
+participant "RestDB" as DB <<externo>>
+
+U -> S: toca num empréstimo ativo
+S -> AL: Alert.alert(título, Renovar / Cancelar / Devolver)
+U -> AL: toca em "Renovar"
+AL -> S: showResult(renewLoan(dispatch, loan))
+activate S
+S -> A: renewLoan(dispatch, loan)
+activate A
+A -> LR: isBeforeToday(loan.dueDate)
+LR --> A: emAtraso
+alt em atraso
+  A --> S: { ok: false, "Este empréstimo está em atraso..." }
+else dentro do prazo
+  A -> R: dispatch(OPERATION_STARTED)
+  A -> LR: addDays(loan.dueDate, 14)
+  LR --> A: nova data
+  A -> RS: updateLoan(loan._id, { dueDate: nova data })
+  RS -> DB: PATCH /loans/{_id} (JSON)
+  DB --> RS: 200 OK
+  A -> A: fetchLoans(dispatch, "ATIVO")
+  A -> R: dispatch(OPERATION_FINISHED)
+  A --> S: { ok: true, "Empréstimo renovado por mais 14 dias." }
+end
+deactivate A
+S -> AL: Alert.alert(resultado)
+S --> U: nova data limite ou mensagem de erro
+deactivate S
+@enduml

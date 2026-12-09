@@ -1,0 +1,11 @@
+@startuml
+title UC11 - Terminar sessão (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: terminarSessao()
+activate S
+S --> U: ecrã de login
+deactivate S
+@enduml

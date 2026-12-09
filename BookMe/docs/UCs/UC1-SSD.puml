@@ -1,0 +1,11 @@
+@startuml
+title UC1 - Listar livros (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: abrirCatalogo()
+activate S
+S --> U: listaDeLivros (título, autor, capa)
+deactivate S
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+title UC3 - Pesquisar livros (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: escreverPesquisa(texto)
+U -> S: pesquisar()
+activate S
+alt texto preenchido
+  S --> U: listaDeResultados
+else texto vazio
+  S --> U: listaInicial
+end
+alt sem resultados
+  S --> U: "Nenhum resultado encontrado."
+end
+deactivate S
+@enduml

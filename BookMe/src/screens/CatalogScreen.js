@@ -15,7 +15,7 @@ import BookItem from '../components/BookItem';
 // Pesquisa inicial
 const DEFAULT_QUERY = 'subject:fiction';
 
-const CatalogScreen = () => {
+const CatalogScreen = ({ navigation }) => {
   // Estado global
   const { state, dispatch } = useContext(AppContext);
   const { loading, error, data } = state.books;
@@ -61,7 +61,12 @@ const CatalogScreen = () => {
         <FlatList
           data={data}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <BookItem book={item} />}
+          renderItem={({ item }) => (
+            <BookItem
+              book={item}
+              onPress={() => navigation.navigate('BookDetails', { book: item })}
+            />
+          )}
         />
       )}
     </View>

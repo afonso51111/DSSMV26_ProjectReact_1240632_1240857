@@ -1,0 +1,11 @@
+@startuml
+title UC7 - Consultar histórico de empréstimos (SSD)
+
+actor "Utilizador" as U
+participant ":Sistema" as S
+
+U -> S: verHistorico()
+activate S
+S --> U: listaDeEmprestimosDevolvidos (título, autor, data de devolução)
+deactivate S
+@enduml

@@ -1,0 +1,53 @@
+@startuml
+title UC4 - Requisitar livro (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":BookDetailsScreen" as S
+participant "Alert" as AL
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "RestDbService" as RS
+participant "LibraryRules" as LR
+participant "RestDB" as DB <<externo>>
+
+U -> S: toca em "Requisitar"
+activate S
+S -> S: onRequest()
+S -> LR: addDays(today(), 14)
+LR --> S: data limite
+S -> AL: Alert.alert("Confirmar requisição", ...)
+deactivate S
+U -> AL: toca em "Requisitar"
+AL -> S: confirmRequest()
+activate S
+S -> A: requestLoan(dispatch, book)
+activate A
+A -> R: dispatch(OPERATION_STARTED)
+R -> ST: operation.loading = true (botões desativados)
+A -> RS: getLoans({status: "ATIVO"})
+RS -> DB: GET /loans?q={"status":"ATIVO"}
+DB --> RS: todos os empréstimos ativos
+RS --> A: activeLoans
+A -> A: filtra os do livro (bookLoans)\ne os do utilizador (userLoans)
+alt o utilizador já tem este livro
+  A --> S: { ok: false, "Já tens este livro requisitado." }
+else bookLoans >= getTotalCopies(book.id)
+  A --> S: { ok: false, "Não há exemplares disponíveis deste livro." }
+else userLoans >= 3
+  A --> S: { ok: false, "Já tens 3 empréstimos ativos..." }
+else regras cumpridas
+  A -> RS: createLoan({ userId, googleBookId, ..., loanDate, dueDate, status: "ATIVO" })
+  RS -> DB: POST /loans (JSON)
+  DB --> RS: 201 Created (empréstimo com _id)
+  RS --> A: loan
+  A -> A: fetchBookDetails(dispatch, book) (atualiza os exemplares)
+  A --> S: { ok: true, "Devolver até <data>." }
+end
+A -> R: dispatch(OPERATION_FINISHED) (finally)
+deactivate A
+S -> AL: Alert.alert(resultado)
+S --> U: "Livro requisitado!" ou a mensagem de erro
+deactivate S
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+title UC2 - Consultar detalhes de um livro (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":CatalogScreen\n:FavoritesScreen" as P
+participant ":BookDetailsScreen" as S
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "RestDbService" as RS
+participant "LibraryRules" as LR
+participant "RestDB" as DB <<externo>>
+
+U -> P: toca num BookItem
+P -> S: navigation.navigate("BookDetails", { book })
+activate S
+S -> S: useFocusEffect() (ecrã visível)
+S -> A: fetchBookDetails(dispatch, book)
+activate A
+A -> R: dispatch(FETCH_DETAILS_STARTED)
+par Promise.all
+  A -> RS: getLoans({googleBookId, status: "ATIVO"})
+  RS -> DB: GET /loans?q={"googleBookId":id,"status":"ATIVO"}
+  DB --> RS: empréstimos ativos do livro
+  RS --> A: activeLoans
+else
+  A -> RS: getFavorites({userId, googleBookId})
+  RS -> DB: GET /favorites?q={"userId":uid,"googleBookId":id}
+  DB --> RS: favoritos
+  RS --> A: favorites
+end
+A -> LR: getTotalCopies(book.id)
+LR --> A: total (1 a 5)
+A -> A: disponíveis = total - activeLoans.length
+A -> R: dispatch(FETCH_DETAILS_SUCCESS, total, disponíveis, favorito)
+deactivate A
+R -> ST: details = { totalCopies, availableCopies, favorite }
+ST --> S: novo estado
+S --> U: capa, título, autores, páginas, descrição\n"X de Y exemplares disponíveis"\nbotão de favorito
+deactivate S
+@enduml

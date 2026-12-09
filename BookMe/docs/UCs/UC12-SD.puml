@@ -1,0 +1,35 @@
+@startuml
+title UC12 - Adicionar / remover favorito (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":BookDetailsScreen" as S
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "RestDbService" as RS
+participant "RestDB" as DB <<externo>>
+
+U -> S: toca no botão de favorito
+activate S
+S -> A: toggleFavorite(dispatch, book, favorite)
+activate A
+A -> R: dispatch(OPERATION_STARTED)
+alt favorite == null (ainda não é favorito)
+  A -> RS: addFavorite({ userId, googleBookId, title, authors, coverUrl })
+  RS -> DB: POST /favorites (JSON)
+  DB --> RS: 201 Created (favorito com _id)
+  A -> R: dispatch(FAVORITE_CHANGED, favorito)
+else já é favorito
+  A -> RS: deleteFavorite(favorite._id)
+  RS -> DB: DELETE /favorites/{_id}
+  DB --> RS: 200 OK
+  A -> R: dispatch(FAVORITE_CHANGED, null)
+end
+A -> R: dispatch(OPERATION_FINISHED)
+deactivate A
+R -> ST: details.favorite atualizado
+ST --> S: novo estado
+S --> U: "Remover dos favoritos" ou "Adicionar aos favoritos"
+deactivate S
+@enduml

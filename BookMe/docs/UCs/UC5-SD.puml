@@ -1,0 +1,35 @@
+@startuml
+title UC5 - Devolver livro (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":LoansScreen" as S
+participant "Alert" as AL
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "RestDbService" as RS
+participant "RestDB" as DB <<externo>>
+
+U -> S: toca num empréstimo ativo
+activate S
+S -> S: onLoanPress(loan)
+S -> AL: Alert.alert(título, Renovar / Cancelar / Devolver)
+deactivate S
+U -> AL: toca em "Devolver"
+AL -> S: showResult(returnLoan(dispatch, loan))
+activate S
+S -> A: returnLoan(dispatch, loan)
+activate A
+A -> R: dispatch(OPERATION_STARTED)
+A -> RS: updateLoan(loan._id, { status: "DEVOLVIDO", returnDate: hoje })
+RS -> DB: PATCH /loans/{_id} (JSON)
+DB --> RS: 200 OK
+A -> A: fetchLoans(dispatch, "ATIVO") (UC6)
+A --> S: { ok: true, "Livro devolvido." }
+A -> R: dispatch(OPERATION_FINISHED)
+deactivate A
+S -> AL: Alert.alert("Feito", "Livro devolvido.")
+S --> U: lista de ativos sem o livro devolvido
+deactivate S
+@enduml

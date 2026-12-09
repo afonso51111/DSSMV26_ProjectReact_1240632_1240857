@@ -1,0 +1,34 @@
+@startuml
+title UC6 - Consultar empréstimos ativos (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":HomeScreen" as H
+participant ":LoansScreen" as S
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "RestDbService" as RS
+participant "RestDB" as DB <<externo>>
+participant ":LoanItem" as LI
+
+U -> H: toca em "Os meus empréstimos"
+H -> S: navigation.navigate("Loans")
+activate S
+S -> S: useFocusEffect() com showHistory = false
+S -> A: fetchLoans(dispatch, "ATIVO")
+activate A
+A -> R: dispatch(FETCH_LOANS_STARTED)
+A -> RS: getLoans({ userId, status: "ATIVO" })
+RS -> DB: GET /loans?q={"userId":uid,"status":"ATIVO"}
+DB --> RS: empréstimos ativos do utilizador
+RS --> A: loans
+A -> R: dispatch(FETCH_LOANS_SUCCESS, loans)
+deactivate A
+R -> ST: loans.data = loans
+ST --> S: novo estado
+S -> LI: um LoanItem por empréstimo
+LI -> LI: isBeforeToday(dueDate)?
+LI --> U: "Devolver até <data>" (+ " (em atraso)" a vermelho)
+deactivate S
+@enduml

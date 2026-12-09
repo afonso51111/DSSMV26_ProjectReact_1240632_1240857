@@ -1,12 +1,12 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 
-// Linha da lista de livros
+// Linha da lista de livros (clicável)
 const BookItem = (props) => {
-  const { book } = props;
+  const { book, onPress } = props;
 
   return (
-    <View style={styles.container}>
+    <TouchableOpacity style={styles.container} onPress={onPress}>
       {book.coverUrl ? (
         <Image source={{ uri: book.coverUrl }} style={styles.cover} />
       ) : (
@@ -16,7 +16,7 @@ const BookItem = (props) => {
         <Text style={styles.title} numberOfLines={2}>{book.title}</Text>
         <Text style={styles.authors} numberOfLines={1}>{book.authors}</Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 

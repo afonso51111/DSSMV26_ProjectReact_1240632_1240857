@@ -1,0 +1,32 @@
+@startuml
+title UC7 - Consultar histórico de empréstimos (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":LoansScreen" as S
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "RestDbService" as RS
+participant "RestDB" as DB <<externo>>
+participant ":LoanItem" as LI
+
+U -> S: toca em "Histórico"
+activate S
+S -> S: setShowHistory(true)\nstatus passa a "DEVOLVIDO"
+S -> S: useFocusEffect() volta a correr (o status mudou)
+S -> A: fetchLoans(dispatch, "DEVOLVIDO")
+activate A
+A -> R: dispatch(FETCH_LOANS_STARTED)
+A -> RS: getLoans({ userId, status: "DEVOLVIDO" })
+RS -> DB: GET /loans?q={"userId":uid,"status":"DEVOLVIDO"}
+DB --> RS: empréstimos devolvidos
+RS --> A: loans
+A -> R: dispatch(FETCH_LOANS_SUCCESS, loans)
+deactivate A
+R -> ST: loans.data = loans
+ST --> S: novo estado
+S -> LI: um LoanItem por empréstimo (sem clique)
+LI --> U: "Devolvido em <data>"
+deactivate S
+@enduml
