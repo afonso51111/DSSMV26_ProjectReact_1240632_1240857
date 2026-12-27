@@ -5,10 +5,14 @@ node "Telemóvel Android" as Phone {
     artifact "BookMe.apk" as APK
     component "React Native\n(motor JavaScript Hermes)" as RN
     artifact "bundle JavaScript\n(index.android.bundle)" as JS
+    component "Módulos nativos Kotlin\n(AccelerometerModule,\nSessionStorageModule)" as NAT
+    component "Acelerómetro" as SENS
+    database "SharedPreferences\n(sessão)" as PREF
 }
 
 node "Google Cloud" as Google {
     component "Google Books API v1" as GB
+    component "Firebase Authentication\n(projeto projectdroid-1a57f)" as FB
 }
 
 node "restdb.io" as RestDB {
@@ -17,6 +21,10 @@ node "restdb.io" as RestDB {
 
 APK -- RN
 RN -- JS
+RN -- NAT
+NAT -- SENS
+NAT -- PREF
 JS -- GB : HTTPS / REST (JSON)
+JS -- FB : HTTPS / REST (JSON)
 JS -- DB : HTTPS / REST (JSON)
 @enduml

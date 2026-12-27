@@ -15,7 +15,7 @@ U -> S: toca em "Histórico"
 activate S
 S -> S: setShowHistory(true)\nstatus passa a "DEVOLVIDO"
 S -> S: useFocusEffect() volta a correr (o status mudou)
-S -> A: fetchLoans(dispatch, "DEVOLVIDO")
+S -> A: fetchLoans(dispatch, userId, "DEVOLVIDO")
 activate A
 A -> R: dispatch(FETCH_LOANS_STARTED)
 A -> RS: getLoans({ userId, status: "DEVOLVIDO" })

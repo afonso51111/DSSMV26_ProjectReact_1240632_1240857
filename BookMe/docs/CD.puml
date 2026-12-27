@@ -6,15 +6,27 @@ hide empty members
 left to right direction
 
 class App <<App.js>> {
+  AppProvider
   NavigationContainer
-  Stack.Navigator
+  AppNavigator()
 }
 
 package "screens" {
+  class LoginScreen {
+    - email, password, errors (useState)
+    - onLogin()
+  }
+  class SignupScreen {
+    - name, email, password, confirmPassword, errors (useState)
+    - onSignup()
+  }
   class HomeScreen
   class CatalogScreen {
-    - query (useState)
-    - onSearch()
+    - text (useState)
+    - currentQuery (useRef)
+    - search(query)
+    - onSearchNow()
+    - onEndReached()
   }
   class BookDetailsScreen {
     - onRequest()
@@ -29,11 +41,15 @@ package "screens" {
   class FavoritesScreen {
     - toBook(favorite)
   }
-  class DailyBookScreen
+  class DailyBookScreen {
+    - hasAccelerometer, shaken (useState)
+    - onShake()
+  }
 }
 
 package "components" {
   class MenuButton
+  class FormInput
   class BookItem
   class LoanItem
 }
@@ -41,28 +57,49 @@ package "components" {
 package "context (Flux)" {
   class AppContext <<React.createContext>>
   class AppProvider <<Store>> {
-    - initialState
     + useReducer(reducer, initialState)
   }
   class Reducer {
+    + initialState
     + reducer(state, action)
   }
   class Actions {
+    + restoreSession(dispatch)
+    + login(dispatch, email, password)
+    + register(dispatch, name, email, password)
+    + logout(dispatch)
     + fetchBooks(dispatch, query)
-    + fetchBookDetails(dispatch, book)
-    + fetchLoans(dispatch, status)
-    + requestLoan(dispatch, book)
-    + returnLoan(dispatch, loan)
-    + renewLoan(dispatch, loan)
-    + fetchFavorites(dispatch)
-    + toggleFavorite(dispatch, book, favorite)
+    + fetchMoreBooks(dispatch, books)
+    + fetchBookDetails(dispatch, book, userId)
+    + fetchFullBook(dispatch, bookId)
+    + fetchLoans(dispatch, userId, status)
+    + requestLoan(dispatch, book, userId)
+    + returnLoan(dispatch, loan, userId)
+    + renewLoan(dispatch, loan, userId)
+    + fetchFavorites(dispatch, userId)
+    + toggleFavorite(dispatch, book, userId, favorite)
+    + fetchDailyBook(dispatch)
   }
 }
 
 package "services" {
+  class AuthService {
+    + login(email, password)
+    + register(name, email, password)
+    + translateError(code)
+  }
+  class SessionStorage {
+    + saveUser(user)
+    + loadUser()
+    + clearUser()
+  }
   class GoogleBooksService {
-    + searchBooks(query)
-    - toBook(item)
+    + PAGE_SIZE = 20
+    + searchBooks(query, startIndex)
+    + getBookById(id)
+    + getDailyBook()
+    + getDailyBookChoice(date)
+    + toBook(item)
   }
   class RestDbService {
     + getLoans(fields)
@@ -82,13 +119,50 @@ package "services" {
   }
 }
 
+package "utils" {
+  class Validation {
+    + validateLogin(email, password)
+    + validateSignup(...)
+  }
+  class Accelerometer {
+    + isAccelerometerAvailable()
+    + startAccelerometer(onChange)
+  }
+  class ShakeDetector {
+    + SHAKE_THRESHOLD_G = 2.7
+    + process(x, y, z, now)
+  }
+  class JavaRandom {
+    + nextInt(bound)
+  }
+  class Toast {
+    + showToast(message)
+  }
+}
+
+package "android (Kotlin)" {
+  class AccelerometerModule <<NativeModule>> {
+    + isAvailable()
+    + start()
+    + stop()
+  }
+  class SessionStorageModule <<NativeModule>> {
+    + getItem(key)
+    + setItem(key, value)
+    + removeItem(key)
+  }
+  class BookMePackage <<ReactPackage>>
+}
+
 class config <<config.js>> {
-  RESTDB_BASE_URL
-  RESTDB_API_KEY
-  CURRENT_USER_ID
+  RESTDB_BASE_URL / RESTDB_API_KEY
+  GOOGLE_BOOKS_BASE_URL / GOOGLE_BOOKS_API_KEY
+  FIREBASE_AUTH_BASE_URL / FIREBASE_API_KEY
 }
 
 App --> AppProvider
+App --> LoginScreen
+App --> SignupScreen
 App --> HomeScreen
 App --> CatalogScreen
 App --> BookDetailsScreen
@@ -96,26 +170,44 @@ App --> LoansScreen
 App --> FavoritesScreen
 App --> DailyBookScreen
 
+LoginScreen --> FormInput
+SignupScreen --> FormInput
 HomeScreen --> MenuButton
 CatalogScreen --> BookItem
 FavoritesScreen --> BookItem
 LoansScreen --> LoanItem
 
+LoginScreen ..> Validation
+SignupScreen ..> Validation
+DailyBookScreen ..> Accelerometer
+DailyBookScreen ..> ShakeDetector
+CatalogScreen ..> Toast
+BookDetailsScreen ..> Toast
+
+LoginScreen ..> Actions
+SignupScreen ..> Actions
+HomeScreen ..> Actions
 CatalogScreen ..> Actions
 BookDetailsScreen ..> Actions
 LoansScreen ..> Actions
 FavoritesScreen ..> Actions
-CatalogScreen ..> AppContext : useContext
-BookDetailsScreen ..> AppContext : useContext
-LoansScreen ..> AppContext : useContext
-FavoritesScreen ..> AppContext : useContext
+DailyBookScreen ..> Actions
+App ..> AppContext : useContext
 
 AppProvider --> AppContext : Provider
 AppProvider --> Reducer
 Reducer ..> Actions : tipos de ação
+Actions --> AuthService
+Actions --> SessionStorage
 Actions --> GoogleBooksService
 Actions --> RestDbService
 Actions --> LibraryRules
+GoogleBooksService --> JavaRandom
+AuthService --> config
+GoogleBooksService --> config
 RestDbService --> config
-Actions --> config
+SessionStorage ..> SessionStorageModule : NativeModules
+Accelerometer ..> AccelerometerModule : NativeModules + evento
+BookMePackage --> AccelerometerModule
+BookMePackage --> SessionStorageModule
 @enduml

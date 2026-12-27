@@ -4,21 +4,40 @@ skinparam componentStyle rectangle
 
 package "App React Native (JavaScript)" {
     [screens\n(ecrãs)] as UI
-    [components\n(BookItem, LoanItem, MenuButton)] as CMP
+    [components\n(BookItem, LoanItem, MenuButton, FormInput)] as CMP
     [context\n(Flux: Actions, Reducer, Store)] as FLUX
-    [services\n(GoogleBooksService, RestDbService,\nLibraryRules)] as SRV
+    [services\n(AuthService, GoogleBooksService,\nRestDbService, SessionStorage, LibraryRules)] as SRV
+    [utils\n(Accelerometer, ShakeDetector,\nJavaRandom, Validation, Toast)] as UT
     [React Navigation\n(native-stack)] as NAV
+}
+
+package "Módulos nativos (Kotlin)" {
+    [AccelerometerModule] as ACC
+    [SessionStorageModule] as SES
+}
+
+package "Android" {
+    [SensorManager\n(acelerómetro)] as SENS
+    [SharedPreferences] as PREF
 }
 
 cloud "Serviços externos" {
     [Google Books API\nhttps://www.googleapis.com/books/v1/] as GB
     [RestDB\n(coleções loans e favorites)] as DB
+    [Firebase Authentication\nhttps://identitytoolkit.googleapis.com/v1/] as FB
 }
 
 UI --> CMP
 UI --> NAV
+UI --> UT
 UI --> FLUX : useContext / ações
 FLUX --> SRV
-SRV --> GB : HTTPS GET (fetch, JSON)
+SRV --> UT
+UT --> ACC : NativeModules.Accelerometer\n+ evento accelerometerChanged
+SRV --> SES : NativeModules.SessionStorage
+ACC --> SENS
+SES --> PREF
+SRV --> GB : HTTPS GET (fetch, JSON, key)
 SRV --> DB : HTTPS GET/POST/PATCH/DELETE\n(fetch, JSON, header x-apikey)
+SRV --> FB : HTTPS POST (fetch, JSON, key)
 @enduml

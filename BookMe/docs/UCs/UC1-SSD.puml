@@ -8,4 +8,10 @@ U -> S: abrirCatalogo()
 activate S
 S --> U: listaDeLivros (título, autor, capa)
 deactivate S
+loop enquanto houver mais livros
+  U -> S: descerAteAoFim()
+  activate S
+  S --> U: maisLivros
+  deactivate S
+end
 @enduml

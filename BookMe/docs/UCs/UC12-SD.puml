@@ -12,7 +12,7 @@ participant "RestDB" as DB <<externo>>
 
 U -> S: toca no botão de favorito
 activate S
-S -> A: toggleFavorite(dispatch, book, favorite)
+S -> A: toggleFavorite(dispatch, book, userId, favorite)
 activate A
 A -> R: dispatch(OPERATION_STARTED)
 alt favorite == null (ainda não é favorito)
@@ -30,6 +30,7 @@ A -> R: dispatch(OPERATION_FINISHED)
 deactivate A
 R -> ST: details.favorite atualizado
 ST --> S: novo estado
-S --> U: "Remover dos favoritos" ou "Adicionar aos favoritos"
+S -> S: showToast("Adicionado aos favoritos" / "Removido dos favoritos")
+S --> U: botão "Remover dos favoritos" ou "Adicionar aos favoritos"
 deactivate S
 @enduml

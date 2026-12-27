@@ -1,0 +1,62 @@
+@startuml
+title UC10 - Entrar na conta (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant "App\n(AppNavigator)" as NAV
+participant ":LoginScreen" as S
+participant "Validation" as V
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "AuthService" as AU
+participant "SessionStorage" as SS
+participant "Firebase Auth\n(REST)" as FB <<externo>>
+
+== Ao abrir a app ==
+U -> NAV: abre a app
+activate NAV
+NAV -> A: restoreSession(dispatch)
+A -> SS: loadUser()
+SS --> A: utilizador guardado ou null
+A -> R: dispatch(SESSION_RESTORED, user)
+R -> ST: auth = { restoring: false, user }
+alt havia sessão guardada
+  NAV --> U: Home (não precisa de entrar outra vez)
+else
+  NAV -> S: mostra o LoginScreen
+end
+deactivate NAV
+
+== Entrar ==
+U -> S: escreve email e password e toca em "Entrar"
+activate S
+S -> V: validateLogin(email, password)
+V --> S: erros
+alt dados inválidos
+  S --> U: "Escreve o teu email" / "Email inválido" / "Escreve a tua password"
+else dados válidos
+  S -> A: login(dispatch, email, password)
+  activate A
+  A -> R: dispatch(AUTH_STARTED)
+  A -> AU: login(email, password)
+  AU -> FB: POST accounts:signInWithPassword?key=... { email, password }
+  alt credenciais corretas
+    FB --> AU: 200 { localId, email, displayName }
+    AU --> A: user = { uid, email, name }
+    A -> SS: saveUser(user)
+    A -> R: dispatch(AUTH_SUCCESS, user)
+    R -> ST: auth.user = user
+    ST --> NAV: novo estado: user != null
+    NAV --> U: Home ("Olá, <nome>")
+  else credenciais erradas ou sem rede
+    FB --> AU: 400 INVALID_LOGIN_CREDENTIALS
+    AU --> A: throw Error("Email ou password incorretos.")
+    A -> R: dispatch(AUTH_FAILURE)
+    A --> S: { ok: false, mensagem }
+    S --> U: showToast(mensagem)
+  end
+  deactivate A
+end
+deactivate S
+@enduml

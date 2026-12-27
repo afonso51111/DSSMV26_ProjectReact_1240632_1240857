@@ -11,29 +11,45 @@ participant "GoogleBooksService" as G
 participant "Google Books API" as GB <<externo>>
 
 U -> S: escreve o texto
-S -> S: setQuery(texto) (estado local do ecrã)
-U -> S: toca em "Procurar" ou na tecla de pesquisa
-activate S
-S -> S: onSearch()
-alt texto vazio
-  S -> A: fetchBooks(dispatch, "subject:fiction")
-else texto preenchido
-  S -> A: fetchBooks(dispatch, texto)
+S -> S: setText(texto) (estado local do ecrã)
+S -> S: useEffect([text]): cancela o setTimeout anterior\ne agenda um novo para daqui a 500 ms (debounce)
+...500 ms sem escrever...
+alt texto com 3 ou mais letras
+  S -> S: search(texto)
+else texto vazio
+  S -> S: search("subject:fiction")
+else 1 ou 2 letras
+  S -> S: não pesquisa
 end
+
+opt o utilizador toca em "Procurar" ou na tecla de pesquisa
+  U -> S: onSearchNow()
+  alt texto vazio
+    S --> U: showToast("Escreve um livro para pesquisar")
+  else
+    S -> S: search(texto) (logo, sem esperar)
+  end
+end
+
+activate S
+S -> S: search(query): se query == currentQuery, não repete o pedido
+S -> A: fetchBooks(dispatch, query)
 activate A
-A -> R: dispatch(FETCH_BOOKS_STARTED)
-A -> G: searchBooks(texto)
-G -> GB: fetch GET /volumes?q=<texto>&maxResults=20
+A -> R: dispatch(FETCH_BOOKS_STARTED, query)
+R -> ST: books.query = query; paginação volta ao início
+A -> G: searchBooks(query, 0)
+G -> GB: GET /volumes?q=<texto>&startIndex=0&maxResults=20&key=...
 GB --> G: 200 OK (JSON)
 G --> A: livros (lista vazia se não houver "items")
-A -> R: dispatch(FETCH_BOOKS_SUCCESS, livros)
+A -> R: dispatch(FETCH_BOOKS_SUCCESS, query, livros, 20, hasMore)
 deactivate A
+R -> R: se query != books.query (pesquisa antiga), ignora
 R -> ST: books.data = livros
 ST --> S: novo estado
 alt lista vazia
   S --> U: "Nenhum resultado encontrado."
 else com resultados
-  S --> U: lista de resultados
+  S --> U: lista de resultados (com scroll infinito, ver UC1)
 end
 deactivate S
 @enduml

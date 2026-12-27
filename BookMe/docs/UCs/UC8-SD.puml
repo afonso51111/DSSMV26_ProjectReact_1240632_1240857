@@ -1,0 +1,69 @@
+@startuml
+title UC8 - Ver o livro do dia (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":HomeScreen" as H
+participant ":DailyBookScreen" as S
+participant "Accelerometer\n(utils)" as AC
+participant "AccelerometerModule\n(Kotlin)" as NM
+participant "ShakeDetector" as SD
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "GoogleBooksService" as G
+participant "JavaRandom" as JR
+participant "Google Books API" as GB <<externo>>
+
+U -> H: toca em "Livro do dia"
+H -> S: navigation.navigate("DailyBook")
+activate S
+S -> A: fetchDailyBook(dispatch) (logo ao abrir)
+activate A
+A -> R: dispatch(FETCH_DAILY_BOOK_STARTED)
+A -> G: getDailyBook()
+G -> JR: new JavaRandom(20261227) (data de hoje como semente)
+G -> JR: nextInt(10), nextInt(20)
+JR --> G: tema e posição (iguais aos da app Android)
+G -> GB: GET /volumes?q=subject:<tema>&startIndex=0&maxResults=20&key=...
+GB --> G: 200 OK (JSON)
+G --> A: livros[posição % livros.length]
+A -> R: dispatch(FETCH_DAILY_BOOK_SUCCESS, livro)
+deactivate A
+R -> ST: dailyBook.data = livro (ainda escondido)
+
+S -> AC: isAccelerometerAvailable()
+AC -> NM: isAvailable()
+NM --> AC: true / false
+AC --> S: hasAccelerometer
+alt sem acelerómetro
+  S --> U: "Este telemóvel não tem acelerómetro."\n+ botão "Revelar livro do dia"
+else com acelerómetro
+  S -> S: useFocusEffect(): só enquanto o ecrã está visível
+  S -> AC: startAccelerometer(onChange)
+  AC -> NM: start() (SensorManager.registerListener)
+  S --> U: "Abana o telemóvel para descobrir o livro do dia!"
+  loop cada leitura do sensor
+    NM -> AC: evento "accelerometerChanged" { x, y, z }
+    AC -> SD: process(x, y, z)
+    SD -> SD: força = sqrt(x² + y² + z²) / 9.8
+  end
+  U -> S: abana o telemóvel
+  SD -> S: onShake() (força > 2.7 g e 1 s desde o último)
+end
+S -> S: setShaken(true); Vibration.vibrate(100)
+alt o livro já chegou
+  S -> AC: (revealed) desliga o sensor: stop()
+  AC -> NM: stop() (unregisterListener)
+  S --> U: capa, título, autores + botão "Ver detalhes"
+else ainda a carregar
+  S --> U: "A carregar o livro do dia..."
+else o pedido falhou
+  S -> A: fetchDailyBook(dispatch) (tenta outra vez)
+end
+opt
+  U -> S: toca em "Ver detalhes"
+  S -> S: navigation.navigate("BookDetails", { book }) (UC2)
+end
+deactivate S
+@enduml

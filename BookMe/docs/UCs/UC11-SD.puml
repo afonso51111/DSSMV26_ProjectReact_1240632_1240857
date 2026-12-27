@@ -1,0 +1,25 @@
+@startuml
+title UC11 - Terminar sessão (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":HomeScreen" as S
+participant "Actions" as A
+participant "SessionStorage" as SS
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "App\n(AppNavigator)" as NAV
+
+U -> S: toca em "Terminar sessão"
+activate S
+S -> A: logout(dispatch)
+activate A
+A -> SS: clearUser() (apaga a sessão guardada no telemóvel)
+A -> R: dispatch(LOGGED_OUT)
+deactivate A
+R -> ST: estado inicial (auth.user = null,\nsem empréstimos nem favoritos do utilizador anterior)
+deactivate S
+ST --> NAV: novo estado: user == null
+NAV -> NAV: a pilha passa a ter só Login e Signup\n(o "voltar" não regressa à Home)
+NAV --> U: ecrã de entrar na conta
+@enduml

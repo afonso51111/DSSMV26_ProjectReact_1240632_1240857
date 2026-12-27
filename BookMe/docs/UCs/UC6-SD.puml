@@ -16,7 +16,7 @@ U -> H: toca em "Os meus empréstimos"
 H -> S: navigation.navigate("Loans")
 activate S
 S -> S: useFocusEffect() com showHistory = false
-S -> A: fetchLoans(dispatch, "ATIVO")
+S -> A: fetchLoans(dispatch, userId, "ATIVO")
 activate A
 A -> R: dispatch(FETCH_LOANS_STARTED)
 A -> RS: getLoans({ userId, status: "ATIVO" })

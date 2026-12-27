@@ -1,0 +1,58 @@
+@startuml
+title UC9 - Criar conta (SD)
+skinparam sequenceMessageAlign left
+
+actor "Utilizador" as U
+participant ":LoginScreen" as L
+participant ":SignupScreen" as S
+participant "Validation" as V
+participant "Actions" as A
+participant "Reducer" as R
+participant "Store\n(AppProvider)" as ST
+participant "AuthService" as AU
+participant "SessionStorage" as SS
+participant "App\n(AppNavigator)" as NAV
+participant "Firebase Auth\n(REST)" as FB <<externo>>
+
+U -> L: toca em "Não tens conta? Regista-te"
+L -> S: navigation.navigate("Signup")
+U -> S: escreve nome, email, password e confirmação
+U -> S: toca em "Criar conta"
+activate S
+S -> V: validateSignup(nome, email, password, confirmação)
+V --> S: erros
+alt dados inválidos
+  S --> U: mensagem por baixo do campo\n(ex.: "As passwords não coincidem")
+else dados válidos
+  S -> A: register(dispatch, nome, email, password)
+  activate A
+  A -> R: dispatch(AUTH_STARTED)
+  R -> ST: auth.loading = true (botão desativado)
+  A -> AU: register(nome, email, password)
+  activate AU
+  AU -> FB: POST accounts:signUp?key=... { email, password }
+  alt sucesso
+    FB --> AU: 200 { localId, email, idToken }
+    AU -> FB: POST accounts:update { idToken, displayName: nome }
+    FB --> AU: 200 OK
+    AU --> A: user = { uid: localId, email, name }
+    deactivate AU
+    A -> SS: saveUser(user) (SharedPreferences)
+    A -> R: dispatch(AUTH_SUCCESS, user)
+    R -> ST: auth.user = user
+    A --> S: { ok: true, "Conta criada com sucesso!" }
+    S -> S: showToast("Conta criada com sucesso!")
+    ST --> NAV: novo estado: user != null
+    NAV --> U: mostra a Home ("Olá, <nome>")
+  else erro (ex.: EMAIL_EXISTS, WEAK_PASSWORD, sem rede)
+    FB --> AU: 400 { error: { message: "EMAIL_EXISTS" } }
+    AU -> AU: translateError(código)
+    AU --> A: throw Error("Já existe uma conta com este email.")
+    A -> R: dispatch(AUTH_FAILURE)
+    A --> S: { ok: false, mensagem }
+    S --> U: showToast(mensagem)
+  end
+  deactivate A
+end
+deactivate S
+@enduml

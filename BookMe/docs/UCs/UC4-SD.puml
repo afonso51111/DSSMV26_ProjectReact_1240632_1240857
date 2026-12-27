@@ -22,11 +22,11 @@ deactivate S
 U -> AL: toca em "Requisitar"
 AL -> S: confirmRequest()
 activate S
-S -> A: requestLoan(dispatch, book)
+S -> A: requestLoan(dispatch, book, userId)
 activate A
 A -> R: dispatch(OPERATION_STARTED)
 R -> ST: operation.loading = true (botões desativados)
-A -> RS: getLoans({status: "ATIVO"})
+A -> RS: getLoans({ status: "ATIVO" })
 RS -> DB: GET /loans?q={"status":"ATIVO"}
 DB --> RS: todos os empréstimos ativos
 RS --> A: activeLoans
@@ -42,12 +42,17 @@ else regras cumpridas
   RS -> DB: POST /loans (JSON)
   DB --> RS: 201 Created (empréstimo com _id)
   RS --> A: loan
-  A -> A: fetchBookDetails(dispatch, book) (atualiza os exemplares)
-  A --> S: { ok: true, "Devolver até <data>." }
+  A --> S: { ok: true, "Livro requisitado! Devolver até <data>" }
 end
 A -> R: dispatch(OPERATION_FINISHED) (finally)
 deactivate A
-S -> AL: Alert.alert(resultado)
-S --> U: "Livro requisitado!" ou a mensagem de erro
+S -> S: showToast(resultado)
+alt ok
+  S -> S: navigation.goBack()
+  S --> U: volta ao ecrã anterior
+else erro
+  S -> A: fetchBookDetails(dispatch, book, userId) (UC2)
+  S --> U: mensagem de erro e exemplares atualizados
+end
 deactivate S
 @enduml

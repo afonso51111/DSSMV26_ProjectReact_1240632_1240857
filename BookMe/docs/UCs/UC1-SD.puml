@@ -12,28 +12,57 @@ participant "Google Books API" as GB <<externo>>
 
 U -> S: abre o Catálogo
 activate S
-S -> S: useEffect() (ao abrir o ecrã)
+S -> S: useEffect() (ao abrir o ecrã)\nsearch("subject:fiction")
 S -> A: fetchBooks(dispatch, "subject:fiction")
 activate A
-A -> R: dispatch(FETCH_BOOKS_STARTED)
-R -> ST: books.loading = true
+A -> R: dispatch(FETCH_BOOKS_STARTED, query)
+R -> ST: books = { query, loading: true, nextStartIndex: 0 }
 ST --> S: novo estado: mostra ActivityIndicator
-A -> G: searchBooks(query)
+A -> G: searchBooks(query, 0)
 activate G
-G -> GB: fetch GET /volumes?q=subject:fiction&maxResults=20
+G -> GB: GET /volumes?q=subject:fiction&startIndex=0&maxResults=20&key=...
 GB --> G: 200 OK (JSON)
-G -> G: json.items.map(toBook)
-G --> A: livros
+G -> G: items.map(toBook)
+G --> A: página de livros
 deactivate G
 alt pedido com sucesso
-  A -> R: dispatch(FETCH_BOOKS_SUCCESS, livros)
-  R -> ST: books.data = livros; loading = false
+  A -> R: dispatch(FETCH_BOOKS_SUCCESS, query, livros, 20, hasMore)
+  R -> ST: books.data = livros; nextStartIndex = 20
 else erro (código HTTP ou sem rede)
-  A -> R: dispatch(FETCH_BOOKS_FAILURE, mensagem)
+  A -> R: dispatch(FETCH_BOOKS_FAILURE, query, mensagem)
   R -> ST: books.error = mensagem
+  A --> S: { ok: false, mensagem }
+  S -> S: showToast(mensagem)
 end
 deactivate A
 ST --> S: novo estado: o ecrã é redesenhado
 S --> U: FlatList de BookItem (capa, título, autores)
+
+loop scroll infinito: o utilizador chega perto do fim da lista
+  U -> S: desce a lista
+  S -> S: onEndReached()
+  S -> A: fetchMoreBooks(dispatch, state.books)
+  activate A
+  alt já está a carregar ou não há mais livros
+    A --> S: não faz nada
+  else
+    A -> R: dispatch(FETCH_MORE_BOOKS_STARTED, query)
+    R -> ST: books.loadingMore = true (rodinha no fim da lista)
+    A -> G: searchBooks(query, nextStartIndex)
+    G -> GB: GET /volumes?q=...&startIndex=20&maxResults=20&key=...
+    GB --> G: 200 OK (JSON)
+    G --> A: página seguinte
+    alt página vazia
+      A -> R: dispatch(FETCH_MORE_BOOKS_SUCCESS, query, [], hasMore = false)
+    else
+      A -> A: newBooksOnly(página, ids já carregados)\n(a Google às vezes repete livros)
+      A -> R: dispatch(FETCH_MORE_BOOKS_SUCCESS, query, livros novos, 40, true)
+      R -> ST: books.data = [...data, ...livros novos]
+    end
+  end
+  deactivate A
+  ST --> S: novo estado
+  S --> U: mais livros no fim da lista
+end
 deactivate S
 @enduml

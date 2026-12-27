@@ -8,10 +8,10 @@ rectangle "Actions\n(context/Actions.js)" as A
 rectangle "Dispatcher\n(dispatch do useReducer)" as DI
 rectangle "Reducer\n(context/Reducer.js)" as R
 rectangle "Store\n(context/AppProvider.js:\nstate + dispatch no Context)" as S
-rectangle "Services\n(GoogleBooksService,\nRestDbService)" as SV
-cloud "APIs REST\n(Google Books, RestDB)" as API
+rectangle "Services\n(AuthService, GoogleBooksService,\nRestDbService, SessionStorage)" as SV
+cloud "APIs REST\n(Firebase Auth, Google Books, RestDB)" as API
 
-V --> A : 1. o utilizador faz algo\n(ex.: requestLoan(dispatch, book))
+V --> A : 1. o utilizador faz algo\n(ex.: requestLoan(dispatch, book, userId))
 A --> SV : 2. pedido à API
 SV --> API : fetch (HTTPS, JSON)
 A --> DI : 3. dispatch({ type, payload })

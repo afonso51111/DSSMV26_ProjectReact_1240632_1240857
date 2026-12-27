@@ -15,7 +15,7 @@ U -> H: toca em "Favoritos"
 H -> S: navigation.navigate("Favorites")
 activate S
 S -> S: useFocusEffect() (também ao voltar dos detalhes)
-S -> A: fetchFavorites(dispatch)
+S -> A: fetchFavorites(dispatch, userId)
 activate A
 A -> R: dispatch(FETCH_FAVORITES_STARTED)
 A -> RS: getFavorites({ userId })

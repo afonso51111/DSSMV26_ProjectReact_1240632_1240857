@@ -3,29 +3,33 @@ title UC2 - Consultar detalhes de um livro (SD)
 skinparam sequenceMessageAlign left
 
 actor "Utilizador" as U
-participant ":CatalogScreen\n:FavoritesScreen" as P
+participant ":CatalogScreen\n:FavoritesScreen\n:DailyBookScreen" as P
 participant ":BookDetailsScreen" as S
 participant "Actions" as A
 participant "Reducer" as R
 participant "Store\n(AppProvider)" as ST
+participant "GoogleBooksService" as G
 participant "RestDbService" as RS
 participant "LibraryRules" as LR
+participant "Google Books API" as GB <<externo>>
 participant "RestDB" as DB <<externo>>
 
-U -> P: toca num BookItem
+U -> P: toca num livro
 P -> S: navigation.navigate("BookDetails", { book })
 activate S
+S -> ST: useContext(AppContext): userId = state.auth.user.uid
 S -> S: useFocusEffect() (ecrã visível)
-S -> A: fetchBookDetails(dispatch, book)
+S -> A: fetchBookDetails(dispatch, book, userId)
 activate A
 A -> R: dispatch(FETCH_DETAILS_STARTED)
+R -> ST: details.loading = true ("A verificar disponibilidade...")
 par Promise.all
-  A -> RS: getLoans({googleBookId, status: "ATIVO"})
+  A -> RS: getLoans({ googleBookId, status: "ATIVO" })
   RS -> DB: GET /loans?q={"googleBookId":id,"status":"ATIVO"}
   DB --> RS: empréstimos ativos do livro
   RS --> A: activeLoans
 else
-  A -> RS: getFavorites({userId, googleBookId})
+  A -> RS: getFavorites({ userId, googleBookId })
   RS -> DB: GET /favorites?q={"userId":uid,"googleBookId":id}
   DB --> RS: favoritos
   RS --> A: favorites
@@ -36,7 +40,20 @@ A -> A: disponíveis = total - activeLoans.length
 A -> R: dispatch(FETCH_DETAILS_SUCCESS, total, disponíveis, favorito)
 deactivate A
 R -> ST: details = { totalCopies, availableCopies, favorite }
+
+opt o livro veio dos favoritos (sem descrição nem páginas)
+  S -> A: fetchFullBook(dispatch, book.id)
+  activate A
+  A -> G: getBookById(id)
+  G -> GB: GET /volumes/{id}?key=...
+  GB --> G: 200 OK (JSON)
+  G --> A: livro completo
+  A -> R: dispatch(FULL_BOOK_LOADED, livro)
+  deactivate A
+  R -> ST: details.book = livro completo
+end
+
 ST --> S: novo estado
-S --> U: capa, título, autores, páginas, descrição\n"X de Y exemplares disponíveis"\nbotão de favorito
+S --> U: capa, título, autores, "N páginas • ISBN", descrição\n"X de Y exemplares disponíveis" ou "Indisponível (...)"\nbotões "Requisitar" e de favorito
 deactivate S
 @enduml
