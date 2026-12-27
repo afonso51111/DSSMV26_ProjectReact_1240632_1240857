@@ -1,4 +1,4 @@
-import React, { useCallback, useContext } from 'react';
+import React, { useCallback, useContext, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,26 +11,40 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import AppContext from '../context/AppContext';
-import { fetchBookDetails, requestLoan, toggleFavorite } from '../context/Actions';
+import { fetchBookDetails, fetchFullBook, requestLoan, toggleFavorite } from '../context/Actions';
 import { LOAN_DAYS, today, addDays } from '../services/LibraryRules';
+import { showToast } from '../utils/Toast';
+import { COLORS } from '../theme';
 
 // Detalhes de um livro (UC2), requisitar (UC4) e favoritos (UC12)
-const BookDetailsScreen = ({ route }) => {
-  // O livro vem do ecrã anterior
-  const { book } = route.params;
+const BookDetailsScreen = ({ route, navigation }) => {
+  // O livro vem do ecrã anterior (catálogo, favoritos ou livro do dia)
+  const routeBook = route.params.book;
 
   const { state, dispatch } = useContext(AppContext);
   const { loading, error, totalCopies, availableCopies, favorite } = state.details;
   const busy = state.operation.loading;
+  const userId = state.auth.user.uid;
+
+  // Se a Google já enviou o livro completo (caso dos favoritos), mostra esse
+  const fullBook = state.details.book;
+  const book = fullBook && fullBook.id === routeBook.id ? fullBook : routeBook;
 
   // Sempre que o ecrã fica visível, atualiza os exemplares e o favorito
   useFocusEffect(
     useCallback(() => {
-      fetchBookDetails(dispatch, book);
-    }, [dispatch, book]),
+      fetchBookDetails(dispatch, routeBook, userId);
+    }, [dispatch, routeBook, userId]),
   );
 
-  // Pede confirmação antes de requisitar
+  // Os favoritos só guardam título, autores e capa: nesse caso pedimos o resto à Google
+  useEffect(() => {
+    if (!routeBook.description && !routeBook.pageCount) {
+      fetchFullBook(dispatch, routeBook.id);
+    }
+  }, [dispatch, routeBook]);
+
+  // Antes de requisitar, mostra o prazo e pede confirmação
   const onRequest = () => {
     const dueDate = addDays(today(), LOAN_DAYS);
     Alert.alert(
@@ -44,15 +58,19 @@ const BookDetailsScreen = ({ route }) => {
   };
 
   const confirmRequest = async () => {
-    const result = await requestLoan(dispatch, book);
-    Alert.alert(result.ok ? 'Livro requisitado!' : 'Não foi possível requisitar', result.message);
+    const result = await requestLoan(dispatch, book, userId);
+    showToast(result.message, true);
+    if (result.ok) {
+      // Como no Android: depois de requisitar, volta ao ecrã anterior
+      navigation.goBack();
+    } else {
+      fetchBookDetails(dispatch, book, userId);
+    }
   };
 
   const onToggleFavorite = async () => {
-    const result = await toggleFavorite(dispatch, book, favorite);
-    if (!result.ok) {
-      Alert.alert('Erro', result.message);
-    }
+    const result = await toggleFavorite(dispatch, book, userId, favorite);
+    showToast(result.message);
   };
 
   // Texto da disponibilidade
@@ -65,13 +83,24 @@ const BookDetailsScreen = ({ route }) => {
     availabilityText = availableCopies + ' de ' + totalCopies
       + (totalCopies === 1 ? ' exemplar disponível' : ' exemplares disponíveis');
   } else {
-    availabilityText = 'Indisponível (todos os exemplares estão requisitados)';
+    availabilityText = totalCopies === 1
+      ? 'Indisponível (o único exemplar está requisitado)'
+      : 'Indisponível (os ' + totalCopies + ' exemplares estão requisitados)';
   }
 
   const canRequest = !loading && !error && !busy && availableCopies > 0;
 
+  // Linha com páginas e ISBN, só com o que existir
+  const info = [];
+  if (book.pageCount) {
+    info.push(book.pageCount + ' páginas');
+  }
+  if (book.isbn) {
+    info.push('ISBN ' + book.isbn);
+  }
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       {book.coverUrl ? (
         <Image source={{ uri: book.coverUrl }} style={styles.cover} />
       ) : (
@@ -80,7 +109,7 @@ const BookDetailsScreen = ({ route }) => {
 
       <Text style={styles.title}>{book.title}</Text>
       <Text style={styles.authors}>{book.authors}</Text>
-      {book.pageCount ? <Text style={styles.info}>{book.pageCount} páginas</Text> : null}
+      {info.length > 0 ? <Text style={styles.info}>{info.join('  •  ')}</Text> : null}
 
       <Text style={styles.availability}>{availabilityText}</Text>
 
@@ -113,9 +142,14 @@ const BookDetailsScreen = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+  },
   container: {
     padding: 24,
     alignItems: 'center',
+    backgroundColor: COLORS.white,
   },
   cover: {
     width: 140,
@@ -124,7 +158,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   noCover: {
-    backgroundColor: '#DDDDDD',
+    backgroundColor: COLORS.border,
   },
   title: {
     fontSize: 22,
@@ -133,13 +167,13 @@ const styles = StyleSheet.create({
   },
   authors: {
     fontSize: 16,
-    color: '#555555',
+    color: COLORS.text,
     marginTop: 8,
     textAlign: 'center',
   },
   info: {
     fontSize: 14,
-    color: '#777777',
+    color: COLORS.hint,
     marginTop: 8,
   },
   availability: {
@@ -151,27 +185,28 @@ const styles = StyleSheet.create({
   },
   button: {
     alignSelf: 'stretch',
-    backgroundColor: '#3F51B5',
-    paddingVertical: 16,
-    borderRadius: 8,
+    backgroundColor: COLORS.primary,
+    height: 60,
+    justifyContent: 'center',
+    borderRadius: 30,
     alignItems: 'center',
     marginBottom: 12,
   },
   buttonOutline: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#3F51B5',
+    borderColor: COLORS.primary,
   },
   buttonDisabled: {
     opacity: 0.4,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 16,
     fontWeight: 'bold',
   },
   buttonOutlineText: {
-    color: '#3F51B5',
+    color: COLORS.primary,
   },
   spinner: {
     marginTop: 8,

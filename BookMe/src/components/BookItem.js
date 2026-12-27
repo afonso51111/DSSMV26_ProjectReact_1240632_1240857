@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { COLORS } from '../theme';
 
 // Linha da lista de livros (clicável)
 const BookItem = (props) => {
@@ -25,7 +26,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#DDDDDD',
+    borderBottomColor: COLORS.border,
   },
   cover: {
     width: 50,
@@ -33,7 +34,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   noCover: {
-    backgroundColor: '#DDDDDD',
+    backgroundColor: COLORS.border,
   },
   info: {
     flex: 1,
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
   },
   authors: {
     fontSize: 14,
-    color: '#555555',
+    color: COLORS.text,
     marginTop: 4,
   },
 });

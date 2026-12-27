@@ -12,12 +12,15 @@ import { useFocusEffect } from '@react-navigation/native';
 import AppContext from '../context/AppContext';
 import { fetchLoans, returnLoan, renewLoan } from '../context/Actions';
 import { STATUS_ACTIVE, STATUS_RETURNED } from '../services/LibraryRules';
+import { showToast } from '../utils/Toast';
 import LoanItem from '../components/LoanItem';
+import { COLORS } from '../theme';
 
 // Os meus empréstimos: ativos (UC6) e histórico (UC7)
 const LoansScreen = () => {
   const { state, dispatch } = useContext(AppContext);
   const { loading, error, data } = state.loans;
+  const userId = state.auth.user.uid;
 
   // Separador escolhido (estado só deste ecrã)
   const [showHistory, setShowHistory] = useState(false);
@@ -26,22 +29,22 @@ const LoansScreen = () => {
   // Carrega a lista quando o ecrã fica visível ou quando se muda de separador
   useFocusEffect(
     useCallback(() => {
-      fetchLoans(dispatch, status);
-    }, [dispatch, status]),
+      fetchLoans(dispatch, userId, status);
+    }, [dispatch, userId, status]),
   );
 
   // Só os empréstimos ativos podem ser devolvidos (UC5) ou renovados (UC14)
   const onLoanPress = (loan) => {
     Alert.alert(loan.title, 'Devolver até ' + loan.dueDate, [
-      { text: 'Renovar', onPress: () => showResult(renewLoan(dispatch, loan)) },
+      { text: 'Renovar', onPress: () => showResult(renewLoan(dispatch, loan, userId)) },
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Devolver', onPress: () => showResult(returnLoan(dispatch, loan)) },
+      { text: 'Devolver', onPress: () => showResult(returnLoan(dispatch, loan, userId)) },
     ]);
   };
 
   const showResult = async (promise) => {
     const result = await promise;
-    Alert.alert(result.ok ? 'Feito' : 'Erro', result.message);
+    showToast(result.message, !result.ok);
   };
 
   return (
@@ -85,6 +88,7 @@ const LoansScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: COLORS.white,
   },
   tabs: {
     flexDirection: 'row',
@@ -95,18 +99,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 20,
     alignItems: 'center',
-    backgroundColor: '#E0E0E0',
+    backgroundColor: COLORS.inactive,
     marginHorizontal: 4,
   },
   tabSelected: {
-    backgroundColor: '#3F51B5',
+    backgroundColor: COLORS.primary,
   },
   tabText: {
-    color: '#555555',
+    color: COLORS.text,
     fontWeight: 'bold',
   },
   tabTextSelected: {
-    color: '#FFFFFF',
+    color: COLORS.white,
   },
   message: {
     textAlign: 'center',

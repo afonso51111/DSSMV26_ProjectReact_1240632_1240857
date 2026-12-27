@@ -4,17 +4,19 @@ import { useFocusEffect } from '@react-navigation/native';
 import AppContext from '../context/AppContext';
 import { fetchFavorites } from '../context/Actions';
 import BookItem from '../components/BookItem';
+import { COLORS } from '../theme';
 
 // Os meus favoritos (UC13)
 const FavoritesScreen = ({ navigation }) => {
   const { state, dispatch } = useContext(AppContext);
   const { loading, error, data } = state.favorites;
+  const userId = state.auth.user.uid;
 
   // Recarrega sempre que o ecrã fica visível (ex.: ao voltar dos detalhes)
   useFocusEffect(
     useCallback(() => {
-      fetchFavorites(dispatch);
-    }, [dispatch]),
+      fetchFavorites(dispatch, userId);
+    }, [dispatch, userId]),
   );
 
   // Um favorito guarda o id da Google como googleBookId
@@ -54,6 +56,7 @@ const FavoritesScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: COLORS.white,
   },
   message: {
     textAlign: 'center',
